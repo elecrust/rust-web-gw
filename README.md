@@ -32,11 +32,16 @@ A lightweight, **single-binary** Web Reverse Proxy, Layer-4 Port Forwarder, and 
 
 ## 2. Quick Start
 
-### Build from Source
+### Platform Support
+- **Linux (`x86_64` / `aarch64`, static musl binaries)**: Full Gateway Server + Reverse Tunnel Client.
+- **Windows (`x86_64`)**: **Reverse Tunnel Client only** (`client` mode), because the Pingora proxy engine only supports Unix platforms.
+
+### Download or Build from Source
+Download prebuilt binaries from the GitHub **Releases** page, or build from source:
 ```bash
 cargo build --release
 ```
-The compiled binary will be at `target/release/rust-web-gw`.
+The compiled binary will be at `target/release/rust-web-gw` (or `target/release/rust-web-gw.exe` on Windows).
 
 ### Run the Server
 ```bash
@@ -110,9 +115,13 @@ WantedBy=multi-user.target
 ### 3.2 Reverse Tunnels
 Both server and client share the same `rust-web-gw` binary:
 1. **Create a Node**: In **Tunnels**, click **Add Node** and copy the generated command.
-2. **Start the Client**: Copy `rust-web-gw` to the internal machine and run:
+2. **Start the Client**: Copy `rust-web-gw` (or `rust-web-gw.exe` on Windows) to the internal machine and run:
    ```bash
+   # Linux
    ./rust-web-gw client -s <gateway-public-ip>:28083 -t gwt_xxxxxxxxxxxxxxxx
+
+   # Windows (client mode only)
+   .\rust-web-gw.exe client -s <gateway-public-ip>:28083 -t gwt_xxxxxxxxxxxxxxxx
    ```
    - **Optional TLS Encryption**: Enable **TLS Encryption** directly in the **Tunnels** page and pick an issued certificate from **Certificates** (hot-reloads with no restart and auto-updates on ACME renewal; disabled when no certificates are available, defaulting to plain TCP). The copied client command automatically uses the certificate's domain with `--tls` and is ready to paste directly.
 3. **Add Port Mappings**:

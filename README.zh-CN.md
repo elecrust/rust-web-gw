@@ -32,11 +32,16 @@
 
 ## 2. 快速启动
 
-### 编译
+### 平台支持说明
+- **Linux（`x86_64` / `aarch64`，musl 静态编译）**：完整支持网关服务端 + 内网穿透客户端。
+- **Windows（`x86_64`）**：**仅支持作为内网穿透客户端（`client` 模式）使用**（由于 Pingora 代理引擎仅支持 Unix 平台，Windows 版本不包含服务端功能）。
+
+### 下载预编译包或源码编译
+可直接前往 GitHub **Releases** 页面下载对应平台的预编译包，或从源码编译：
 ```bash
 cargo build --release
 ```
-生成的可执行文件位于 `target/release/rust-web-gw`。
+生成的可执行文件位于 `target/release/rust-web-gw`（Windows 下为 `target/release/rust-web-gw.exe`）。
 
 ### 启动服务端
 ```bash
@@ -110,9 +115,13 @@ WantedBy=multi-user.target
 ### 3.2 内网穿透 (Reverse Tunnels)
 服务端与客户端共用同一个 `rust-web-gw` 二进制文件：
 1. **添加客户端节点**：在管理后台 **“内网穿透”** 页面点击“添加客户端节点”，创建后直接点击**“复制命令”**。
-2. **启动内网客户端**：将同一个 `rust-web-gw` 二进制拷贝到内网机器，执行复制的命令（无需配置文件，断线自动重连）：
+2. **启动内网客户端**：将 `rust-web-gw`（Windows 下为 `rust-web-gw.exe`）拷贝到内网机器，执行复制的命令（无需配置文件，断线自动重连）：
    ```bash
+   # Linux
    ./rust-web-gw client -s <网关公网IP>:28083 -t gwt_xxxxxxxxxxxxxxxx
+
+   # Windows（仅支持客户端模式）
+   .\rust-web-gw.exe client -s <网关公网IP>:28083 -t gwt_xxxxxxxxxxxxxxxx
    ```
    - **可选 TLS 加密**：在管理后台 **“内网穿透”** 页面可直接开关 **启用 TLS 加密** 并选择「证书管理」中的已签发证书（热生效无需重启，ACME 续期自动刷新；无可用证书时禁止开启，默认保持明文 TCP）。后台展示的客户端命令会自动替换为证书域名并附带 `--tls`，直接复制即可运行。
 3. **配置穿透端口映射**：

@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-unknown-linux-gnu
+          - target: x86_64-unknown-linux-musl
             os: ubuntu-22.04
-          - target: aarch64-unknown-linux-gnu
+          - target: aarch64-unknown-linux-musl
             os: ubuntu-24.04-arm
           - target: x86_64-pc-windows-msvc
             os: windows-latest
@@ -27,11 +27,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Linux build dependencies
+      - name: Install Linux musl build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config perl make cmake
+          sudo apt-get install -y build-essential musl-tools musl-dev pkg-config perl make cmake linux-libc-dev
+          ARCH=$(uname -m)
+          MUSL_INC="/usr/include/${ARCH}-linux-musl"
+          sudo ln -sf /usr/include/linux "${MUSL_INC}/linux"
+          sudo ln -sf /usr/include/asm-generic "${MUSL_INC}/asm-generic"
+          sudo ln -sf "/usr/include/${ARCH}-linux-gnu/asm" "${MUSL_INC}/asm"
 
       - name: Prepare Windows OpenSSL build dependencies
         if: runner.os == 'Windows'
@@ -59,6 +64,11 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build release binary
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: cargo build --release --locked --target ${{ matrix.target }}
 
       - name: Package release archive (Linux)
@@ -70,7 +80,7 @@ jobs:
           PKG_DIR="rust-web-gw-${TAG}-${TARGET}"
           mkdir -p "${PKG_DIR}"
           cp "target/${TARGET}/release/rust-web-gw" "${PKG_DIR}/"
-          cp README.md README.zh-CN.md "${PKG_DIR}/"
+          cp README.md README.zh-CN.md LICENSE "${PKG_DIR}/"
           if [ -f rust-web-gw.service ]; then
             cp rust-web-gw.service "${PKG_DIR}/"
           fi
@@ -86,7 +96,7 @@ jobs:
           $pkgDir = "rust-web-gw-$env:TAG-$env:TARGET"
           New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
           Copy-Item "target\$env:TARGET\release\rust-web-gw.exe" "$pkgDir\"
-          Copy-Item "README.md", "README.zh-CN.md" "$pkgDir\"
+          Copy-Item "README.md", "README.zh-CN.md", "LICENSE" "$pkgDir\"
           Compress-Archive -Path $pkgDir -DestinationPath "$pkgDir.zip" -Force
 
       - name: Upload build artifact
