@@ -5,6 +5,15 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.104"
+hex = "0.4.3"
+openssl = { version = "0.10", features = ["vendored"] }
+subtle = "2"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-openssl = "0.6"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[target.'cfg(unix)'.dependencies]
 bytes = "1"
 http = "1.5.0"
 http-body-util = "0.1.5"
@@ -13,15 +22,11 @@ argon2 = { version = "0.6.0", features = ["password-hash"] }
 async-trait = "0.1.92"
 axum = "0.8.9"
 axum-extra = { version = "0.12.6", features = ["cookie"] }
-hex = "0.4.3"
 hmac = "0.13.0"
 sha1 = "0.11.0"
 instant-acme = "0.8.5"
 jsonwebtoken = { version = "11.1.0", features = ["rust_crypto"] }
 mime_guess = "2.0.5"
-openssl = { version = "0.10", features = ["vendored"] }
-tokio-openssl = "0.6"
-subtle = "2"
 pingora = { version = "0.9.1", features = ["proxy", "openssl"] }
 rand = "0.10.3"
 rcgen = "0.14.10"
@@ -32,10 +37,7 @@ serde_json = "1.0.154"
 sha2 = "0.11.1"
 sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "sqlite", "macros"] }
 time = "0.3.55"
-tokio = { version = "1.54.1", features = ["full"] }
 totp-rs = { version = "6.0.0", features = ["qr", "gen_secret"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ipnet = "2.12.2"
 base64 = "0.23.1"
 maxminddb = "0.24"

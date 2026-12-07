@@ -20,8 +20,8 @@ jobs:
             os: ubuntu-22.04
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
-          - target: aarch64-apple-darwin
-            os: macos-14
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
 
     steps:
       - name: Checkout repository
@@ -32,6 +32,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config perl make cmake
+
+      - name: Prepare Windows OpenSSL build dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "C:\Strawberry\perl\bin\perl.exe")) {
+            choco install -y strawberryperl
+          }
+          if (!(Get-Command nasm -ErrorAction SilentlyContinue) -and !(Test-Path "C:\Program Files\NASM\nasm.exe")) {
+            choco install -y nasm
+          }
+          "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          if (Test-Path "C:\Program Files\NASM") {
+            "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -46,7 +61,8 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      - name: Package release archive
+      - name: Package release archive (Linux)
+        if: runner.os == 'Linux'
         env:
           TARGET: ${{ matrix.target }}
           TAG: ${{ github.ref_name }}
@@ -55,16 +71,31 @@ jobs:
           mkdir -p "${PKG_DIR}"
           cp "target/${TARGET}/release/rust-web-gw" "${PKG_DIR}/"
           cp README.md README.zh-CN.md "${PKG_DIR}/"
-          if [ "${RUNNER_OS}" = "Linux" ] && [ -f rust-web-gw.service ]; then
+          if [ -f rust-web-gw.service ]; then
             cp rust-web-gw.service "${PKG_DIR}/"
           fi
           tar -czf "${PKG_DIR}.tar.gz" "${PKG_DIR}"
+
+      - name: Package release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $pkgDir = "rust-web-gw-$env:TAG-$env:TARGET"
+          New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          Copy-Item "target\$env:TARGET\release\rust-web-gw.exe" "$pkgDir\"
+          Copy-Item "README.md", "README.zh-CN.md" "$pkgDir\"
+          Compress-Archive -Path $pkgDir -DestinationPath "$pkgDir.zip" -Force
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.target }}
-          path: rust-web-gw-*.tar.gz
+          path: |
+            rust-web-gw-*.tar.gz
+            rust-web-gw-*.zip
 
   release:
     name: Publish GitHub Release
@@ -80,7 +111,7 @@ jobs:
       - name: Generate SHA256 checksums
         run: |
           cd artifacts
-          sha256sum *.tar.gz > SHA256SUMS.txt
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release

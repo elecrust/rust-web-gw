@@ -1,43 +1,74 @@
+mod tunnel_client;
+
+#[cfg(unix)]
 mod access;
+#[cfg(unix)]
 mod acme;
+#[cfg(unix)]
 mod auth;
+#[cfg(unix)]
 mod certificates;
+#[cfg(unix)]
 mod db;
+#[cfg(unix)]
 mod dns;
+#[cfg(unix)]
 mod geoip;
+#[cfg(unix)]
 mod headers;
+#[cfg(unix)]
 mod hosts;
+#[cfg(unix)]
 mod ip_ban;
+#[cfg(unix)]
 mod logs;
+#[cfg(unix)]
 mod portal;
+#[cfg(unix)]
 mod proxy;
+#[cfg(unix)]
 mod redirects;
+#[cfg(unix)]
 mod routes;
+#[cfg(unix)]
 mod static_pages;
+#[cfg(unix)]
 mod stats;
+#[cfg(unix)]
 mod subpath;
+#[cfg(unix)]
 mod streams;
+#[cfg(unix)]
 mod tunnel;
+#[cfg(unix)]
 mod users;
 
+#[cfg(unix)]
 use arc_swap::ArcSwap;
+#[cfg(unix)]
 use axum::{
     Router,
     http::{StatusCode, Uri, header},
     response::{IntoResponse, Response},
 };
+#[cfg(unix)]
 use pingora::{listeners::tls::TlsSettings, prelude::*, services::listening::Service};
+#[cfg(unix)]
 use rust_embed::RustEmbed;
+#[cfg(unix)]
 use sqlx::SqlitePool;
+#[cfg(unix)]
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
 };
 
+#[cfg(unix)]
 #[derive(RustEmbed)]
 #[folder = "ui/"]
 struct Assets;
 
+#[cfg(unix)]
 #[derive(Clone)]
 pub struct AppState {
     pub db: SqlitePool,
@@ -62,6 +93,7 @@ pub struct AppState {
     pub https_port: u16,
 }
 
+#[cfg(unix)]
 async fn static_handler(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/');
     let path = if path.is_empty() { "index.html" } else { path };
@@ -78,12 +110,14 @@ async fn static_handler(uri: Uri) -> Response {
     }
 }
 
+#[cfg(unix)]
 #[derive(serde::Deserialize)]
 struct NoteBody {
     #[serde(default)]
     note: String,
 }
 
+#[cfg(unix)]
 async fn update_note_handler(
     axum::extract::State(st): axum::extract::State<AppState>,
     u: auth::AuthUser,
@@ -148,8 +182,27 @@ fn main() -> anyhow::Result<()> {
         .first()
         .is_some_and(|a| a == "client" || a == "--client" || a == "-c")
     {
-        return tunnel::run_client_cli(cli_args.into_iter().skip(1).collect());
+        return tunnel_client::run_client_cli(cli_args.into_iter().skip(1).collect());
     }
+
+    #[cfg(unix)]
+    {
+        run_server()
+    }
+
+    #[cfg(not(unix))]
+    {
+        if !cli_args.is_empty() {
+            return tunnel_client::run_client_cli(cli_args);
+        }
+        eprintln!("Windows builds of rust-web-gw only support reverse tunnel client mode.");
+        tunnel_client::print_client_usage();
+        std::process::exit(1);
+    }
+}
+
+#[cfg(unix)]
+fn run_server() -> anyhow::Result<()> {
 
     let db_url = std::env::var("GW_DATABASE").unwrap_or_else(|_| "sqlite://data/gw.db".into());
     let admin_addr = std::env::var("GW_ADMIN_ADDR").unwrap_or_else(|_| "0.0.0.0:28082".into());
