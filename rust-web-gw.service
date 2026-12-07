@@ -1,0 +1,17 @@
+[Unit]
+Description=Rust Web Gateway
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/opt/rust-web-gw
+ExecStart=/opt/rust-web-gw/rust-web-gw
+Restart=always
+Environment="GW_ADMIN_ADDR=127.0.0.1:82"
+Environment="GW_HTTP_ADDR=0.0.0.0:80"
+Environment="GW_HTTPS_ADDR=0.0.0.0:443"
+Environment="GW_TUNNEL_ADDR=0.0.0.0:54310"
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target
