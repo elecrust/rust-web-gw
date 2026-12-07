@@ -1,0 +1,16 @@
+# Fast multi-arch Dockerfile used by GitHub Actions release workflow
+# Expects prebuilt static musl binaries at dist/amd64/rust-web-gw and dist/arm64/rust-web-gw
+FROM alpine:3.21
+
+ARG TARGETARCH
+
+RUN apk add --no-cache ca-certificates tzdata
+
+WORKDIR /app
+COPY dist/${TARGETARCH}/rust-web-gw /usr/local/bin/rust-web-gw
+RUN chmod +x /usr/local/bin/rust-web-gw && mkdir -p /app/data
+
+EXPOSE 28080 28443 28082 28083
+VOLUME ["/app/data"]
+
+ENTRYPOINT ["rust-web-gw"]

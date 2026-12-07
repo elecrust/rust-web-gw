@@ -53,6 +53,19 @@ Default admin created.  username: admin  password: <random-16-char-password>
 ```
 Open `http://<server-ip>:28082` in your browser to sign in (you will be prompted to change the default password on first login).
 
+### Run with Docker (`linux/amd64` & `linux/arm64`)
+```bash
+docker run -d --name rust-web-gw \
+  -p 80:28080 \
+  -p 443:28443 \
+  -p 28082:28082 \
+  -p 28083:28083 \
+  -v $(pwd)/data:/app/data \
+  --restart unless-stopped \
+  <your-dockerhub-username>/rust-web-gw:latest
+```
+Check the initial admin password with `docker logs rust-web-gw`. You can also build the image locally with `docker build -t rust-web-gw .`.
+
 ### Environment Variables (Optional)
 
 | Variable | Default | Description |

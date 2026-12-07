@@ -53,6 +53,19 @@ Default admin created.  username: admin  password: <随机16位密码>
 ```
 浏览器访问 `http://<服务器IP>:28082` 登录管理后台（首次登录会引导修改默认密码）。
 
+### Docker 运行（支持 `linux/amd64` 与 `linux/arm64`）
+```bash
+docker run -d --name rust-web-gw \
+  -p 80:28080 \
+  -p 443:28443 \
+  -p 28082:28082 \
+  -p 28083:28083 \
+  -v $(pwd)/data:/app/data \
+  --restart unless-stopped \
+  <你的DockerHub用户名>/rust-web-gw:latest
+```
+首次启动后可通过 `docker logs rust-web-gw` 查看初始管理员密码；也可以直接在项目根目录运行 `docker build -t rust-web-gw .` 本地构建镜像。
+
 ### 环境变量（可选）
 
 | 环境变量 | 默认值 | 说明 |

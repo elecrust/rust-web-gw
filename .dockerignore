@@ -1,0 +1,6 @@
+target/
+.git/
+.github/
+data/
+*.tar.gz
+*.zip
